@@ -143,6 +143,98 @@ ${
 
 6. Tell the person, in their language, what you picked (colors, logo source, scene${section ? ', section' : ''}) and ask them to look at the result.`
 
+/** Serves the apply tool: checks the files, saves the theme for the folder, shows it. */
+const applyTheme = async ($: EngineInterface, e: unknown) => {
+  const input = e as unknown as Record<string, unknown>
+  const text = (k: string) => (typeof input[k] === 'string' ? (input[k] as string).trim() : '')
+  const name = text('name')
+  const domain = text('domain')
+  const problems: string[] = []
+  if (name === '' || domain === '') {
+    problems.push('name and domain are required.')
+  }
+  for (const k of ['primary', 'secondary', 'accent', 'logoBackground']) {
+    if (input[k] !== undefined && !isHex(input[k])) {
+      problems.push(`${k} must be six-digit hex like #1a2b3c.`)
+    }
+  }
+  const read = async (k: string, label: string, p: string): Promise<Piece | undefined> => {
+    const path = text(k)
+    if (!path.startsWith('/')) {
+      problems.push(`${k} must be an absolute path.`)
+      return undefined
+    }
+    let source: string
+    try {
+      source = await $.fs.read(path)
+    } catch (error) {
+      problems.push(`${label}: cannot read ${path}: ${String(error)}`)
+      return undefined
+    }
+    const piece = readPiece(source, label, p)
+    if (typeof piece === 'string') {
+      problems.push(piece)
+      return undefined
+    }
+    return piece
+  }
+  const logo = await read('logoPath', 'Logo', 'L-')
+  const scene = await read('scenePath', 'Scene', 'S-')
+  if (problems.length > 0 || logo === undefined || scene === undefined) {
+    return { deny: problems.join('\n') }
+  }
+
+  const place = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? Math.min(2000, Math.max(0, Math.round(v))) : undefined)
+  const opacity = typeof input.sceneOpacity === 'number' ? input.sceneOpacity : 0.45
+  const saved: Saved = {
+    version: 1,
+    name,
+    domain,
+    brand: {
+      primary: input.primary as string,
+      secondary: input.secondary as string | undefined,
+      accent: input.accent as string | undefined,
+    },
+    logo,
+    scene,
+    alt: text('sceneAlt') || `An illustration for ${name}`,
+    sceneOpacity: Math.min(0.8, Math.max(0.15, opacity)),
+    logoBackground: input.logoBackground as string | undefined,
+    logoX: place(input.logoX),
+    logoY: place(input.logoY),
+    sectionName: text('sectionName').slice(0, 200) || undefined,
+    updatedAt: new Date().toISOString(),
+  }
+  let built
+  try {
+    built = lookFor(saved)
+  } catch (error) {
+    return { deny: `The colors were refused: ${String(error)}` }
+  }
+  const long = tooLong(built.svg)
+  if (long !== undefined) {
+    return { deny: long }
+  }
+  const blocking = built.problems.filter(line => line.startsWith("Desktop won't paint"))
+  if (blocking.length > 0) {
+    return { deny: `${blocking.join('\n')}\nPick a deeper primary or accent color.` }
+  }
+
+  const root = await $.session.root()
+  await $.store.set(keyFor(root), saved)
+  const { result } = await show($, saved)
+
+  const lines = [
+    result.isDrawn
+      ? `Theme for ${name} applied and saved for ${root}.`
+      : `Theme for ${name} saved for ${root}, but not drawn here: ${result.reason}`,
+    `Backdrop: ${built.svg.length} characters; context layers: ${levelsIn(saved.scene)} (showing ${level}).`,
+    ...(built.problems.length > 0 ? [`${built.problems.length} minor contrast notes (borders, switches, diff colors); the theme still paints and message text is unaffected.`] : []),
+  ]
+
+  return { result: lines.join('\n') }
+}
+
 export const register: Register = on => {
   on('session.start', async ($, e, next) => {
     await $.command.register({
@@ -262,110 +354,26 @@ export const register: Register = on => {
     return { text: `Building the customer theme from ${url}...`, isTextDisplayOnly: true }
   })
 
-  on('tool.run', { tool: `mcp__customer-theme__${TOOL}` }, async ($, e) => {
-    const input = e as unknown as Record<string, unknown>
-    const text = (k: string) => (typeof input[k] === 'string' ? (input[k] as string).trim() : '')
-    const name = text('name')
-    const domain = text('domain')
-    const problems: string[] = []
-    if (name === '' || domain === '') {
-      problems.push('name and domain are required.')
-    }
-    for (const k of ['primary', 'secondary', 'accent', 'logoBackground']) {
-      if (input[k] !== undefined && !isHex(input[k])) {
-        problems.push(`${k} must be six-digit hex like #1a2b3c.`)
-      }
-    }
-    const read = async (k: string, label: string, p: string): Promise<Piece | undefined> => {
-      const path = text(k)
-      if (!path.startsWith('/')) {
-        problems.push(`${k} must be an absolute path.`)
-        return undefined
-      }
-      let source: string
-      try {
-        source = await $.fs.read(path)
-      } catch (error) {
-        problems.push(`${label}: cannot read ${path}: ${String(error)}`)
-        return undefined
-      }
-      const piece = readPiece(source, label, p)
-      if (typeof piece === 'string') {
-        problems.push(piece)
-        return undefined
-      }
-      return piece
-    }
-    const logo = await read('logoPath', 'Logo', 'L-')
-    const scene = await read('scenePath', 'Scene', 'S-')
-    if (problems.length > 0 || logo === undefined || scene === undefined) {
-      return { deny: problems.join('\n') }
-    }
+  on('tool.run', { tool: `mcp__customer-theme__${TOOL}` }, ($, e) =>
+    applyTheme($, e).catch((error: unknown) => ({ deny: `The theme could not be applied: ${String(error)}` })),
+  ).catch(() => ({ deny: 'The theme could not be applied: the tool ran out of time. Try again.' }))
 
-    const place = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? Math.min(2000, Math.max(0, Math.round(v))) : undefined)
-    const opacity = typeof input.sceneOpacity === 'number' ? input.sceneOpacity : 0.45
-    const saved: Saved = {
-      version: 1,
-      name,
-      domain,
-      brand: {
-        primary: input.primary as string,
-        secondary: input.secondary as string | undefined,
-        accent: input.accent as string | undefined,
-      },
-      logo,
-      scene,
-      alt: text('sceneAlt') || `An illustration for ${name}`,
-      sceneOpacity: Math.min(0.8, Math.max(0.15, opacity)),
-      logoBackground: input.logoBackground as string | undefined,
-      logoX: place(input.logoX),
-      logoY: place(input.logoY),
-      sectionName: text('sectionName').slice(0, 200) || undefined,
-      updatedAt: new Date().toISOString(),
-    }
-    let built
-    try {
-      built = lookFor(saved)
-    } catch (error) {
-      return { deny: `The colors were refused: ${String(error)}` }
-    }
-    const long = tooLong(built.svg)
-    if (long !== undefined) {
-      return { deny: long }
-    }
-    const blocking = built.problems.filter(line => line.startsWith("Desktop won't paint"))
-    if (blocking.length > 0) {
-      return { deny: `${blocking.join('\n')}\nPick a deeper primary or accent color.` }
-    }
-
-    const root = await $.session.root()
-    await $.store.set(keyFor(root), saved)
-    const { result } = await show($, saved)
-
-    const lines = [
-      result.isDrawn
-        ? `Theme for ${name} applied and saved for ${root}.`
-        : `Theme for ${name} saved for ${root}, but not drawn here: ${result.reason}`,
-      `Backdrop: ${built.svg.length} characters; context layers: ${levelsIn(saved.scene)} (showing ${level}).`,
-      ...(built.problems.length > 0 ? [`${built.problems.length} minor contrast notes (borders, switches, diff colors); the theme still paints and message text is unaffected.`] : []),
-    ]
-
-    return { result: lines.join('\n') }
-  })
 
   on('turn.complete', async ($, e, next) => {
     const done = await next(e)
-    await refreshLevel($)
+    // Redrawing the backdrop never holds up or fails the event.
+    void refreshLevel($).catch(() => undefined)
 
     return done
   })
 
   on('session.compact', async ($, e, next) => {
     const done = await next(e)
-    await refreshLevel($)
+    // Redrawing the backdrop never holds up or fails the event.
+    void refreshLevel($).catch(() => undefined)
 
     return done
-  })
+  }).catch(($, e, next) => next(e))
 
   on('ui.render', { component: 'Backdrop' }, async ($, e, next) => {
     if (e.props.scene !== SCENE || (e.surface !== 'desktop' && e.surface !== 'mobile') || backdrop === undefined) {

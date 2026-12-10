@@ -1,6 +1,21 @@
 {
   "name": "customer-theme",
-  "version": "0.1.1",
-  "description": "Gives each working folder a light theme from a customer's website: logo, brand colors and an illustrated backdrop.",
-  "license": "MIT"
+  "version": "0.2.0",
+  "description": "Gives each working folder a light theme from a customer's website: logo, brand colors and an illustrated backdrop that gets busier as the context fills.",
+  "author": {
+    "name": "Mauro Boffardi",
+    "url": "https://github.com/mauroboffardi-vi"
+  },
+  "homepage": "https://github.com/mauroboffardi-vi/claude-customer-theme",
+  "repository": "https://github.com/mauroboffardi-vi/claude-customer-theme",
+  "license": "MIT",
+  "keywords": [
+    "theme",
+    "customer",
+    "branding",
+    "backdrop",
+    "desktop",
+    "context"
+  ],
+  "icon": "./.claude-plugin/icon.png"
 }
