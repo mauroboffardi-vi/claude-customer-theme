@@ -2,6 +2,12 @@
 
 A Claude Code plugin that gives each working folder a light theme taken from a customer's website, so you can tell at a glance which customer or project a session belongs to: the customer's logo in the corner, a palette from their brand colors, and an illustrated, gently animated backdrop of what they make or sell.
 
+| Calm: context below 15% | Busy: level 5, context above 75% |
+|---|---|
+| ![The Anthropic theme at the base level: logo top left, a reader under a tree on a warm hillside](docs/anthropic-base-level.png) | ![The same theme previewed at level 5: a storm of loose pages blowing across the scene](docs/anthropic-level-5.png) |
+
+The theme made by `/customer-theme anthropic.com` in the Claude desktop app. On the right, `/customer-theme level 5` previews the busiest scene.
+
 ## Install
 
 At the prompt of a terminal session:
@@ -23,8 +29,8 @@ Themes show in the Claude desktop app (Code tab) and the mobile app; the termina
 ## Use
 
 ```
-/customer-theme example.com                        build the theme for this folder and apply it
-/customer-theme example.com "Example – webshop"    also file the folder's sessions under that sidebar section
+/customer-theme anthropic.com                      build the theme for this folder and apply it
+/customer-theme anthropic.com "Anthropic – docs"   also file the folder's sessions under that sidebar section
 /customer-theme                                    show which theme this folder uses
 /customer-theme level 5                            preview the busiest scene (level auto follows the context again)
 /customer-theme off                                remove the theme from this folder

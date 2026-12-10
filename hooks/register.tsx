@@ -159,7 +159,7 @@ export const register: Register = on => {
         type: 'object',
         properties: {
           name: { type: 'string', description: 'Company name.' },
-          domain: { type: 'string', description: 'The site, e.g. example.com.' },
+          domain: { type: 'string', description: 'The site, e.g. anthropic.com.' },
           primary: { type: 'string', description: 'Main brand color, #rrggbb.' },
           secondary: { type: 'string', description: 'Second brand color, #rrggbb (optional).' },
           accent: { type: 'string', description: 'Link/highlight color if it differs from primary, #rrggbb (optional).' },
