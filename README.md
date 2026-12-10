@@ -1,6 +1,8 @@
 # customer-theme
 
-A Claude Code plugin that gives each working folder a light theme taken from a customer's website, so you can tell at a glance which customer or project a session belongs to: the customer's logo in the corner, a palette from their brand colors, and an illustrated, gently animated backdrop of what they make or sell.
+A Claude Code plugin that gives each working folder a light theme taken from a customer's website, so you can tell at a glance which customer or project a session belongs to: the customer's logo in the corner, a palette from their brand colors, and an illustrated, gently animated backdrop.
+
+The backdrop and its animations are generated automatically from the content of the site: Claude reads what the company does, makes or sells, and draws a scene about it (a ferry rocking on the sea for a shipping line, a wine bar for a drinks company, a building breathing clean air for an air-filter maker), with motion that fits it.
 
 | Calm: context below 15% | Busy: level 5, context above 75% |
 |---|---|
