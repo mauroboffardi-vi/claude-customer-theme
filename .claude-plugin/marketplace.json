@@ -1,0 +1,13 @@
+{
+  "name": "claude-customer-theme",
+  "description": "customer-theme: per-folder Claude Code themes from a customer website (logo, brand colors, animated backdrop).",
+  "owner": {
+    "name": "mauroboffardi-vi"
+  },
+  "plugins": [
+    {
+      "name": "customer-theme",
+      "source": "./"
+    }
+  ]
+}

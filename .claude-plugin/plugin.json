@@ -1,0 +1,6 @@
+{
+  "name": "customer-theme",
+  "version": "0.1.1",
+  "description": "Gives each working folder a light theme from a customer's website: logo, brand colors and an illustrated backdrop.",
+  "license": "MIT"
+}
