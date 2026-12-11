@@ -19,6 +19,8 @@ type Saved = {
   logo: Piece
   alt: string
   sceneOpacity: number
+  /** How opaque the frosted chat panels are over the scene; absent, GLASS_OPACITY. */
+  glassOpacity?: number
   logoBackground?: string
   logoX?: number
   logoY?: number
@@ -28,6 +30,10 @@ type Saved = {
 }
 
 const keyFor = (root: string) => `folder:${root}`
+
+// The desktop app frosts its panels over the backdrop: light enough to let the scene through.
+const GLASS_BLUR = 6
+const GLASS_OPACITY = 0.35
 
 // The drawing the Backdrop hook shows; rebuilt at every start and apply.
 let backdrop: { svg: string; alt: string } | undefined
@@ -92,7 +98,7 @@ const lookFor = (saved: Saved): { look: ThemeSetArgs; problems: string[]; svg: s
   const look: ThemeSetArgs = {
     colors: palette.colors,
     overrideColorScheme: 'light',
-    backdrop: { scene: SCENE, glass: { blur: 10, tint: palette.page, opacity: 0.5 } },
+    backdrop: { scene: SCENE, glass: { blur: GLASS_BLUR, tint: palette.page, opacity: saved.glassOpacity ?? GLASS_OPACITY } },
     style: palette.style,
   }
 
@@ -128,7 +134,7 @@ const INSTRUCTIONS = (target: string, root: string, section: string | undefined)
 
 3. Draw the backdrop scene as an SVG file of your own: a calm, flat illustration of what the company makes or sells (children in colorful clothes playing in the snow for a kids' outdoor clothing brand; a ferry on the sea for a shipping line; a wine bar for a drinks company). Rules:
    - viewBox="0 0 1600 1000"; light, airy, slightly desaturated colors from the brand palette; no text and no logos in the scene;
-   - keep the middle and the bottom fifth quiet (chat text and message box sit there) and keep the upper-left third calm (the logo goes there); place the subject toward the right and the edges;
+   - composition: put the main subject center-left, roughly between x 250 and x 1000, so it stays visible when the app's side panel covers the right of the window. Fill the right third with light, continuous background only (sky, water, snow, hills, a wall) that can be covered without losing anything. The middle may hold part of the subject, since the chat panels are frosted over it; keep the bottom fifth quiet (the message box sits there). The logo sits top left, from about x 330 to 560 and y 70 to 150: no large, still part of the drawing there; moving elements (snow, birds, clouds) may pass over it;
    - gentle but clearly noticeable motion with CSS in a <style> inside the SVG (falling snow, a ship rocking about 8px, waves drifting about 100px, steam rising): loops of 9 to 40s with ease-in-out, nothing that flashes or blinks; every moving part must also look finished when still;
    - context layers: the scene grows busier as the conversation's context fills, so a crowded scene warns that the context is getting full. Draw a calm base scene, then put extra elements in groups with class="lvl1" through class="lvl5". lvl1 shows from 15% context, lvl2 from 30%, lvl3 from 45%, lvl4 from 60%, lvl5 from 75%; the base alone shows below 15%. lvl1-lvl3 add more of the scene's own life (more snowflakes, waves, gulls, leaves). lvl4 and lvl5 turn it into a visible problem fitting the business: a blizzard, a storm with rough sea, smog in clean air, a packed bar. At lvl5 the scene may be crowded and restless, also toward the middle, as long as messages stay readable over it;
    - pure vector, no <image>, href, <use>, filters or CDATA; comments plain or none; under 35,000 characters.
@@ -199,6 +205,7 @@ const applyTheme = async ($: EngineInterface, e: unknown) => {
     scene,
     alt: text('sceneAlt') || `An illustration for ${name}`,
     sceneOpacity: Math.min(0.8, Math.max(0.15, opacity)),
+    glassOpacity: typeof input.glassOpacity === 'number' && Number.isFinite(input.glassOpacity) ? Math.min(0.7, Math.max(0.2, input.glassOpacity)) : undefined,
     logoBackground: input.logoBackground as string | undefined,
     logoX: place(input.logoX),
     logoY: place(input.logoY),
@@ -259,6 +266,7 @@ export const register: Register = on => {
           scenePath: { type: 'string', description: 'Absolute path of the scene SVG.' },
           sceneAlt: { type: 'string', description: 'What the scene shows, one short sentence.' },
           sceneOpacity: { type: 'number', description: 'How strongly the scene shows, 0.15 to 0.8. Default 0.45.' },
+          glassOpacity: { type: 'number', description: 'How opaque the frosted chat panels are over the scene, 0.2 to 0.7. Default 0.35; raise it if text is hard to read.' },
           logoBackground: { type: 'string', description: 'Card color behind the logo, #rrggbb. Default white.' },
           logoX: { type: 'number', description: 'Logo distance from the window left edge, CSS px. Default 336 (clears the desktop sidebar).' },
           logoY: { type: 'number', description: 'Logo distance from the window top, CSS px. Default 72.' },
