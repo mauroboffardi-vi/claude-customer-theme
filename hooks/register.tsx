@@ -42,6 +42,9 @@ let current: Saved | undefined
 let level = 0
 // A level the person asked to preview, in place of the context's.
 let preview: number | undefined
+// The folder key and save time of what this session last showed (shownAt undefined: no theme).
+let shownKey: string | undefined
+let shownAt: string | undefined
 
 // Context fill (percent) at which each scene level starts: lvl1 .. lvl5.
 const THRESHOLDS = [15, 30, 45, 60, 75]
@@ -120,6 +123,38 @@ const show = async ($: EngineInterface, saved: Saved) => {
   }
 
   return { result, problems }
+}
+
+/**
+ * Shows the folder's saved theme when it differs from what this session shows,
+ * or takes the theme down when the folder has none. A session can start before
+ * it knows its folder (the desktop app keeps spare sessions ready and moves
+ * them in), and another session can rebuild the theme meanwhile: so this runs
+ * at the start and again at every turn.
+ */
+const sync = async ($: EngineInterface) => {
+  const key = keyFor(await $.session.root())
+  const stored = (await $.store.get(key)) as Saved | undefined
+  const saved = stored?.version === 1 ? stored : undefined
+  if (key === shownKey && saved?.updatedAt === shownAt) {
+    return
+  }
+  const hadTheme = shownAt !== undefined
+  shownKey = key
+  shownAt = saved?.updatedAt
+  if (saved === undefined) {
+    if (hadTheme) {
+      current = undefined
+      backdrop = undefined
+      await $.theme.clear()
+    }
+
+    return
+  }
+  current = saved
+  await refreshLevel($)
+  const { result } = await show($, saved)
+  $.ui.status(result.isDrawn ? undefined : `Customer theme: ${result.reason}`)
 }
 
 const INSTRUCTIONS = (target: string, root: string, section: string | undefined) => `Build a customer theme for this working folder (${root}) from the website ${target}. Work through these steps, then call the tool mcp__customer-theme__${TOOL}.
@@ -229,6 +264,8 @@ const applyTheme = async ($: EngineInterface, e: unknown) => {
 
   const root = await $.session.root()
   await $.store.set(keyFor(root), saved)
+  shownKey = keyFor(root)
+  shownAt = saved.updatedAt
   const { result } = await show($, saved)
 
   const lines = [
@@ -276,18 +313,19 @@ export const register: Register = on => {
       },
     })
 
-    const root = await $.session.root()
-    const saved = (await $.store.get(keyFor(root))) as Saved | undefined
-    if (saved?.version === 1) {
-      current = saved
-      await refreshLevel($)
-      const { result } = await show($, saved)
-      if (!result.isDrawn) {
-        $.ui.status(`Customer theme: ${result.reason}`)
-      }
-    }
+    await sync($)
 
     return next(e)
+  })
+
+  on('turn.start', async ($, e, next) => {
+    const started = await next(e)
+    if (e.agentId === undefined) {
+      // Picks up a folder change or a theme rebuilt in another session; never holds up the turn.
+      void sync($).catch(() => undefined)
+    }
+
+    return started
   })
 
   on('command.run', { command: 'customer-theme' }, async ($, e) => {
@@ -342,6 +380,9 @@ export const register: Register = on => {
 
     if (/^(off|clear|remove|rimuovi|reset)$/i.test(target)) {
       await $.store.delete(key)
+      shownKey = key
+      shownAt = undefined
+      current = undefined
       backdrop = undefined
       await $.theme.clear()
 

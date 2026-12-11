@@ -58,6 +58,11 @@ The desktop app does not let a plugin rename a folder in the sidebar. With a sec
 
 ## Changelog
 
+### 0.2.2
+
+- Fixed: a new chat in a themed folder could show no theme, or an older one. The desktop app starts some sessions before it knows their folder, and the theme was read only when a session started. It is now checked again at every prompt, so the right theme appears from the first prompt on.
+- A theme rebuilt in one chat now reaches the other open chats in the same folder at their next prompt, and `/customer-theme off` in one chat removes it from the others the same way.
+
 ### 0.2.1
 
 - The backdrop's main subject is now drawn center-left instead of on the right, where the desktop app's side panel used to cover it. The right third of the scene holds only plain background.
