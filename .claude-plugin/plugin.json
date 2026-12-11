@@ -1,6 +1,6 @@
 {
   "name": "customer-theme",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Gives each working folder a light theme from a customer's website: logo, brand colors and an illustrated backdrop that gets busier as the context fills.",
   "author": {
     "name": "Mauro Boffardi",
